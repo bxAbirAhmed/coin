@@ -120,6 +120,13 @@
             background: var(--primary-dark);
         }
 
+        .auth-error {
+            color: var(--danger);
+            text-align: center;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
         #auth-toggle {
             text-align: center;
             margin-top: 1rem;
@@ -433,6 +440,7 @@
         <div id="auth-screen" class="screen hidden">
             <div class="auth-container">
                 <h2>লগইন / রেজিস্ট্রেশন</h2>
+                <div id="auth-error" class="auth-error"></div>
                 <form id="login-form">
                     <input type="email" id="email" placeholder="ইমেইল" required>
                     <input type="password" id="password" placeholder="পাসওয়ার্ড" required>
@@ -451,7 +459,7 @@
         <!-- Dashboard -->
         <div id="dashboard" class="screen hidden">
             <header class="dashboard-header">
-                <h2>আপনার ওয়ালেট</h2>
+                <h2>আপনার ওয়ালেট - <span id="user-email"></span></h2>
                 <button id="logout-btn">লগআউট</button>
             </header>
             
@@ -495,6 +503,10 @@
                     <div class="ad-placeholder">
                         <h4>বিজ্ঞাপন প্রদর্শিত হচ্ছে</h4>
                         <p>দয়া করে কিছুক্ষণ অপেক্ষা করুন</p>
+                        <div style="background: #f0f0f0; padding: 2rem; margin: 1rem 0; border-radius: 8px;">
+                            <h4>🎥 ভিডিও বিজ্ঞাপন</h4>
+                            <p>এই ভিডিওটি 30 সেকেন্ডের জন্য দেখুন</p>
+                        </div>
                     </div>
                 </div>
                 <div class="ad-timer">
@@ -510,97 +522,116 @@
     </div>
 
     <script>
-        // Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyA9tceikKGuoPzwl9HxM08eEEPBW36ftYE",
-            authDomain: "on-coin-b6d73.firebaseapp.com",
-            projectId: "on-coin-b6d73",
-            storageBucket: "on-coin-b6d73.firebasestorage.app",
-            messagingSenderId: "743260300259",
-            appId: "1:743260300259:web:566245ccc730d6e0d036d6",
-            measurementId: "G-E7177RV7ZJ"
-        };
-
-        // Initialize Firebase (mock for demo)
-        let currentUser = null;
-        let userData = {
-            coins: 0,
-            dailyAdsViewed: 0,
-            totalEarned: 0
-        };
-
-        // Mock Firebase functions for demo
-        const mockFirebase = {
-            auth: {
-                currentUser: null,
-                createUserWithEmailAndPassword: (email, password) => {
-                    return new Promise((resolve) => {
-                        setTimeout(() => {
-                            currentUser = { uid: 'mock-user-' + Date.now(), email };
-                            mockFirebase.auth.currentUser = currentUser;
-                            resolve({ user: currentUser });
-                        }, 1000);
-                    });
-                },
-                signInWithEmailAndPassword: (email, password) => {
-                    return new Promise((resolve) => {
-                        setTimeout(() => {
-                            currentUser = { uid: 'mock-user-' + Date.now(), email };
-                            mockFirebase.auth.currentUser = currentUser;
-                            resolve({ user: currentUser });
-                        }, 1000);
-                    });
-                },
-                signOut: () => {
-                    return new Promise((resolve) => {
-                        setTimeout(() => {
-                            currentUser = null;
-                            mockFirebase.auth.currentUser = null;
-                            resolve();
-                        }, 500);
-                    });
-                },
-                onAuthStateChanged: (callback) => {
-                    // Mock auth state change
-                    setTimeout(() => {
-                        callback(currentUser);
-                    }, 1500);
-                    
-                    // Return unsubscribe function
-                    return () => {};
-                }
-            },
-            firestore: {
-                collection: (name) => ({
-                    doc: (id) => ({
-                        set: (data) => {
-                            console.log('Setting document:', name, id, data);
-                            return Promise.resolve();
-                        },
-                        update: (data) => {
-                            console.log('Updating document:', name, id, data);
-                            // Update userData for demo
-                            if (data.coins && data.coins.increment) {
-                                userData.coins += data.coins.increment;
-                            }
-                            if (data.dailyAdsViewed && data.dailyAdsViewed.increment) {
-                                userData.dailyAdsViewed += data.dailyAdsViewed.increment;
-                            }
-                            if (data.totalEarned && data.totalEarned.increment) {
-                                userData.totalEarned += data.totalEarned.increment;
-                            }
-                            return Promise.resolve();
-                        },
-                        get: () => {
-                            return Promise.resolve({
-                                exists: true,
-                                data: () => userData
-                            });
-                        }
-                    })
-                })
+        // Database simulation using localStorage
+        class Database {
+            constructor() {
+                this.usersKey = 'bengaliCoin_users';
+                this.currentUserKey = 'bengaliCoin_currentUser';
+                this.withdrawsKey = 'bengaliCoin_withdraws';
+                this.init();
             }
-        };
+
+            init() {
+                // Initialize users array if not exists
+                if (!localStorage.getItem(this.usersKey)) {
+                    localStorage.setItem(this.usersKey, JSON.stringify([]));
+                }
+                
+                // Initialize withdraws array if not exists
+                if (!localStorage.getItem(this.withdrawsKey)) {
+                    localStorage.setItem(this.withdrawsKey, JSON.stringify([]));
+                }
+            }
+
+            // User methods
+            getUsers() {
+                return JSON.parse(localStorage.getItem(this.usersKey)) || [];
+            }
+
+            saveUsers(users) {
+                localStorage.setItem(this.usersKey, JSON.stringify(users));
+            }
+
+            findUserByEmail(email) {
+                const users = this.getUsers();
+                return users.find(user => user.email === email);
+            }
+
+            createUser(userData) {
+                const users = this.getUsers();
+                
+                // Check if user already exists
+                if (this.findUserByEmail(userData.email)) {
+                    throw new Error('এই ইমেইল ইতিমধ্যে ব্যবহৃত হচ্ছে');
+                }
+
+                const newUser = {
+                    id: 'user_' + Date.now(),
+                    email: userData.email,
+                    password: userData.password, // In real app, hash this!
+                    coins: 0,
+                    adsViewed: 0,
+                    dailyAdsViewed: 0,
+                    totalEarned: 0,
+                    createdAt: new Date().toISOString(),
+                    lastSeen: new Date().toISOString(),
+                    status: 'active'
+                };
+
+                users.push(newUser);
+                this.saveUsers(users);
+                return newUser;
+            }
+
+            updateUser(userId, updates) {
+                const users = this.getUsers();
+                const userIndex = users.findIndex(user => user.id === userId);
+                
+                if (userIndex !== -1) {
+                    users[userIndex] = { ...users[userIndex], ...updates };
+                    this.saveUsers(users);
+                    return users[userIndex];
+                }
+                
+                return null;
+            }
+
+            // Authentication methods
+            setCurrentUser(user) {
+                if (user) {
+                    localStorage.setItem(this.currentUserKey, JSON.stringify(user));
+                } else {
+                    localStorage.removeItem(this.currentUserKey);
+                }
+            }
+
+            getCurrentUser() {
+                const userStr = localStorage.getItem(this.currentUserKey);
+                return userStr ? JSON.parse(userStr) : null;
+            }
+
+            // Withdraw methods
+            getWithdraws() {
+                return JSON.parse(localStorage.getItem(this.withdrawsKey)) || [];
+            }
+
+            createWithdraw(withdrawData) {
+                const withdraws = this.getWithdraws();
+                const newWithdraw = {
+                    id: 'withdraw_' + Date.now(),
+                    ...withdrawData,
+                    status: 'pending',
+                    requestedAt: new Date().toISOString()
+                };
+                
+                withdraws.push(newWithdraw);
+                localStorage.setItem(this.withdrawsKey, JSON.stringify(withdraws));
+                return newWithdraw;
+            }
+        }
+
+        // Initialize database
+        const db = new Database();
 
         // App State
         let isLogin = true;
@@ -608,6 +639,7 @@
         const maxSkipCount = 3;
         const adDuration = 30; // seconds
         let timerInterval = null;
+        let currentUser = null;
 
         // Initialize the app
         document.addEventListener('DOMContentLoaded', function() {
@@ -615,7 +647,18 @@
             initAuthSystem();
             initDashboard();
             initAdsSystem();
+            checkAuthState();
         });
+
+        // Check authentication state on page load
+        function checkAuthState() {
+            currentUser = db.getCurrentUser();
+            if (currentUser) {
+                showDashboard();
+            } else {
+                showAuthScreen();
+            }
+        }
 
         // Splash Screen
         function initSplashScreen() {
@@ -624,7 +667,11 @@
             // Redirect after delay
             setTimeout(() => {
                 document.getElementById('splash-screen').classList.add('hidden');
-                document.getElementById('auth-screen').classList.remove('hidden');
+                if (currentUser) {
+                    showDashboard();
+                } else {
+                    showAuthScreen();
+                }
             }, 3000);
         }
 
@@ -655,15 +702,6 @@
             
             // Logout
             document.getElementById('logout-btn').addEventListener('click', handleLogout);
-            
-            // Check auth state
-            mockFirebase.auth.onAuthStateChanged((user) => {
-                if (user) {
-                    showDashboard();
-                } else {
-                    showAuthScreen();
-                }
-            });
         }
 
         function toggleAuthMode() {
@@ -671,6 +709,11 @@
             const loginForm = document.getElementById('login-form');
             const registerForm = document.getElementById('register-form');
             const toggleText = document.getElementById('auth-toggle');
+            const errorDiv = document.getElementById('auth-error');
+
+            // Clear errors
+            errorDiv.style.display = 'none';
+            errorDiv.textContent = '';
 
             if (isLogin) {
                 loginForm.classList.remove('hidden');
@@ -687,13 +730,40 @@
             e.preventDefault();
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('auth-error');
 
             try {
                 showToast('লগইন হচ্ছে...', 'info');
-                await mockFirebase.auth.signInWithEmailAndPassword(email, password);
+                
+                // Find user
+                const user = db.findUserByEmail(email);
+                
+                if (!user) {
+                    throw new Error('এই ইমেইলে কোনো অ্যাকাউন্ট নেই');
+                }
+
+                if (user.password !== password) {
+                    throw new Error('ভুল পাসওয়ার্ড');
+                }
+
+                if (user.status !== 'active') {
+                    throw new Error('এই অ্যাকাউন্ট বন্ধ করা হয়েছে');
+                }
+
+                // Update last seen
+                db.updateUser(user.id, { lastSeen: new Date().toISOString() });
+                
+                // Set current user
+                db.setCurrentUser(user);
+                currentUser = user;
+                
                 showToast('সফলভাবে লগইন হয়েছে!', 'success');
+                showDashboard();
+
             } catch (error) {
-                showToast('লগইন ব্যর্থ! ডেমোতে যেকোনো ইমেইল/পাসওয়ার্ড কাজ করবে', 'error');
+                errorDiv.textContent = error.message;
+                errorDiv.style.display = 'block';
+                showToast('লগইন ব্যর্থ!', 'error');
             }
         }
 
@@ -702,38 +772,46 @@
             const email = document.getElementById('reg-email').value;
             const password = document.getElementById('reg-password').value;
             const confirmPassword = document.getElementById('confirm-password').value;
-
-            if (password !== confirmPassword) {
-                showToast('পাসওয়ার্ড মিলেনি!', 'error');
-                return;
-            }
+            const errorDiv = document.getElementById('auth-error');
 
             try {
+                // Validation
+                if (password !== confirmPassword) {
+                    throw new Error('পাসওয়ার্ড মিলেনি!');
+                }
+
+                if (password.length < 6) {
+                    throw new Error('পাসওয়ার্ড ন্যূনতম ৬ ক্যারেক্টার হতে হবে');
+                }
+
                 showToast('রেজিস্ট্রেশন হচ্ছে...', 'info');
-                await mockFirebase.auth.createUserWithEmailAndPassword(email, password);
                 
-                // Create user document
-                await mockFirebase.firestore.collection('users').doc(currentUser.uid).set({
+                // Create user
+                const newUser = db.createUser({
                     email: email,
-                    coins: 0,
-                    adsViewed: 0,
-                    dailyAdsViewed: 0,
-                    totalEarned: 0,
-                    createdAt: new Date(),
-                    lastSeen: new Date(),
-                    status: 'active'
+                    password: password
                 });
                 
+                // Set current user
+                db.setCurrentUser(newUser);
+                currentUser = newUser;
+                
                 showToast('সফলভাবে রেজিস্ট্রেশন হয়েছে!', 'success');
+                showDashboard();
+
             } catch (error) {
-                showToast('রেজিস্ট্রেশন ব্যর্থ! ডেমোতে যেকোনো ইমেইল/পাসওয়ার্ড কাজ করবে', 'error');
+                errorDiv.textContent = error.message;
+                errorDiv.style.display = 'block';
+                showToast('রেজিস্ট্রেশন ব্যর্থ!', 'error');
             }
         }
 
         async function handleLogout() {
             try {
-                await mockFirebase.auth.signOut();
+                db.setCurrentUser(null);
+                currentUser = null;
                 showToast('সফলভাবে লগআউট হয়েছে!', 'success');
+                showAuthScreen();
             } catch (error) {
                 showToast('লগআউটে সমস্যা!', 'error');
             }
@@ -743,12 +821,20 @@
             document.getElementById('splash-screen').classList.add('hidden');
             document.getElementById('dashboard').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
+            
+            // Clear form fields
+            document.getElementById('login-form').reset();
+            document.getElementById('register-form').reset();
+            document.getElementById('auth-error').style.display = 'none';
         }
 
         function showDashboard() {
             document.getElementById('splash-screen').classList.add('hidden');
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('dashboard').classList.remove('hidden');
+            
+            // Update user email
+            document.getElementById('user-email').textContent = currentUser.email;
             
             // Load user data
             loadUserData();
@@ -761,17 +847,16 @@
             document.getElementById('history-btn').addEventListener('click', showHistory);
         }
 
-        async function loadUserData() {
+        function loadUserData() {
             if (!currentUser) return;
             
-            try {
-                const userDoc = await mockFirebase.firestore.collection('users').doc(currentUser.uid).get();
-                if (userDoc.exists) {
-                    const data = userDoc.data();
-                    updateDashboard(data);
-                }
-            } catch (error) {
-                console.error('Error loading user data:', error);
+            // Refresh user data from database
+            const users = db.getUsers();
+            const updatedUser = users.find(user => user.id === currentUser.id);
+            
+            if (updatedUser) {
+                currentUser = updatedUser;
+                updateDashboard(currentUser);
             }
         }
 
@@ -858,10 +943,7 @@
             if (!currentUser) return;
 
             // Check daily limit
-            const userDoc = await mockFirebase.firestore.collection('users').doc(currentUser.uid).get();
-            const userData = userDoc.data();
-            
-            if (userData.dailyAdsViewed >= 20) {
+            if (currentUser.dailyAdsViewed >= 20) {
                 showToast('আজকের বিজ্ঞাপন লিমিট শেষ!', 'warning');
                 return;
             }
@@ -909,19 +991,31 @@
             try {
                 // Award coins (5 coins per ad)
                 const reward = 5;
+                const newCoins = currentUser.coins + reward;
+                const newDailyAdsViewed = currentUser.dailyAdsViewed + 1;
+                const newTotalEarned = currentUser.totalEarned + reward;
                 
-                await mockFirebase.firestore.collection('users').doc(currentUser.uid).update({
-                    coins: { increment: reward },
-                    adsViewed: { increment: 1 },
-                    dailyAdsViewed: { increment: 1 },
-                    totalEarned: { increment: reward }
+                // Update user in database
+                const updatedUser = db.updateUser(currentUser.id, {
+                    coins: newCoins,
+                    adsViewed: currentUser.adsViewed + 1,
+                    dailyAdsViewed: newDailyAdsViewed,
+                    totalEarned: newTotalEarned,
+                    lastSeen: new Date().toISOString()
                 });
-
-                showToast(`🎉 ${reward} কয়েন পেয়েছেন!`, 'success');
-                closeAdsModal();
                 
-                // Reload user data to update dashboard
-                loadUserData();
+                if (updatedUser) {
+                    currentUser = updatedUser;
+                    db.setCurrentUser(currentUser);
+                    
+                    showToast(`🎉 ${reward} কয়েন পেয়েছেন!`, 'success');
+                    closeAdsModal();
+                    
+                    // Update dashboard
+                    updateDashboard(currentUser);
+                } else {
+                    throw new Error('User update failed');
+                }
 
             } catch (error) {
                 console.error('Error awarding coins:', error);
@@ -944,12 +1038,12 @@
             if (!currentUser) return;
 
             // Check if user has enough coins
-            if (userData.coins < 100) {
+            if (currentUser.coins < 100) {
                 showToast('ন্যূনতম উত্তোলন ১০০ কয়েন', 'warning');
                 return;
             }
 
-            createWithdrawModal(userData.coins);
+            createWithdrawModal(currentUser.coins);
         }
 
         function createWithdrawModal(userCoins) {
@@ -1065,14 +1159,38 @@
             }
 
             if (!phone.match(/^01[0-9]{9}$/)) {
-                showToast('সঠিক মোবাইল নাম্বার দিন', 'error');
+                showToast('সঠিক মোবাইল নাম্বার দিন (01XXXXXXXXX)', 'error');
                 return;
             }
 
             try {
-                // In a real app, this would create a withdraw request in the database
-                showToast('উত্তোলন রিকোয়েস্ট সফলভাবে জমা হয়েছে! এডমিন অনুমোদনের জন্য অপেক্ষা করুন।', 'success');
-                closeWithdrawModal();
+                // Create withdraw request
+                const withdrawData = {
+                    userId: currentUser.id,
+                    userEmail: currentUser.email,
+                    method: method,
+                    phone: phone,
+                    coins: amount,
+                    amount: calculateAmount(amount)
+                };
+
+                db.createWithdraw(withdrawData);
+
+                // Deduct coins from user
+                const updatedUser = db.updateUser(currentUser.id, {
+                    coins: currentUser.coins - amount
+                });
+
+                if (updatedUser) {
+                    currentUser = updatedUser;
+                    db.setCurrentUser(currentUser);
+                    
+                    showToast('উত্তোলন রিকোয়েস্ট সফলভাবে জমা হয়েছে! এডমিন অনুমোদনের জন্য অপেক্ষা করুন।', 'success');
+                    closeWithdrawModal();
+                    
+                    // Update dashboard
+                    updateDashboard(currentUser);
+                }
 
             } catch (error) {
                 console.error('Withdraw error:', error);
