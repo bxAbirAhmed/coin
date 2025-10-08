@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bengali Coin - সৎভাবে ইনকাম করুন</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --background: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+
+        #typing-text {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            min-height: 60px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            margin: 0 auto;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Auth Screen */
+        .auth-container {
+            max-width: 400px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .auth-container h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+
+        .auth-container input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .auth-container input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .auth-container button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .auth-container button:hover {
+            background: var(--primary-dark);
+        }
+
+        #auth-toggle {
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* Dashboard */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: var(--card);
+            box-shadow: var(--shadow);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h3 {
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        .card p {
+            color: var(--text-light);
+        }
+
+        .coins-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .coins-card h3, .coins-card p {
+            color: white;
+        }
+
+        .coins-amount {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .ads-card {
+            background: linear-gradient(135deg, var(--secondary), #34d399);
+            color: white;
+        }
+
+        .withdraw-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .history-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .card.disabled:hover {
+            transform: none;
+        }
+
+        /* Coin Animation */
+        .coin-bubble {
+            position: absolute;
+            background: gold;
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            animation: floatUp 2s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            float: right;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+        }
+
+        .toast {
+            padding: 1rem 1.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            color: white;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast-success {
+            background: var(--secondary);
+        }
+
+        .toast-error {
+            background: var(--danger);
+        }
+
+        .toast-warning {
+            background: var(--warning);
+        }
+
+        .toast-info {
+            background: var(--primary);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+            
+            .dashboard-header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .auth-container {
+                margin: 1rem;
+                padding: 1.5rem;
+            }
+            
+            #typing-text {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Ads Timer */
+        .ad-timer {
+            margin: 1rem 0;
+            background: var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #timer-progress {
+            height: 10px;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        #timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+        }
+
+        .skip-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .skip-btn:hover {
+            background: #dc2626;
+        }
+
+        /* Withdraw Form */
+        .withdraw-info {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: var(--background);
+            border-radius: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .amount-preview {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: var(--secondary);
+            color: white;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Splash Screen -->
+        <div id="splash-screen" class="splash-screen">
+            <div class="splash-content">
+                <h1 id="typing-text"></h1>
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <!-- Auth Screens -->
+        <div id="auth-screen" class="screen hidden">
+            <div class="auth-container">
+                <h2>লগইন / রেজিস্ট্রেশন</h2>
+                <form id="login-form">
+                    <input type="email" id="email" placeholder="ইমেইল" required>
+                    <input type="password" id="password" placeholder="পাসওয়ার্ড" required>
+                    <button type="submit">লগইন</button>
+                </form>
+                <form id="register-form" class="hidden">
+                    <input type="email" id="reg-email" placeholder="ইমেইল" required>
+                    <input type="password" id="reg-password" placeholder="পাসওয়ার্ড" required>
+                    <input type="password" id="confirm-password" placeholder="পাসওয়ার্ড নিশ্চিত করুন" required>
+                    <button type="submit">রেজিস্ট্রেশন</button>
+                </form>
+                <p id="auth-toggle">অ্যাকাউন্ট নেই? রেজিস্ট্রেশন করুন</p>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="screen hidden">
+            <header class="dashboard-header">
+                <h2>আপনার ওয়ালেট</h2>
+                <button id="logout-btn">লগআউট</button>
+            </header>
+            
+            <div class="dashboard-grid">
+                <!-- Coins Card -->
+                <div class="card coins-card">
+                    <h3>আপনার কয়েন</h3>
+                    <div id="coins-balance" class="coins-amount">0</div>
+                    <div class="coins-animation" id="coins-animation"></div>
+                </div>
+
+                <!-- Watch Ads Card -->
+                <div class="card ads-card" id="watch-ads-btn">
+                    <h3>বিজ্ঞাপন দেখুন</h3>
+                    <p>কয়েন অর্জন করুন</p>
+                    <div class="ads-counter">
+                        <span id="ads-viewed">0</span>/<span id="daily-limit">20</span>
+                    </div>
+                </div>
+
+                <!-- Withdraw Card -->
+                <div class="card withdraw-card" id="withdraw-btn">
+                    <h3>উত্তোলন</h3>
+                    <p>bKash/Nagad</p>
+                </div>
+
+                <!-- History Card -->
+                <div class="card history-card" id="history-btn">
+                    <h3>ইতিহাস</h3>
+                    <p>লেনদেন দেখুন</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ads Modal -->
+        <div id="ads-modal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h3>বিজ্ঞাপন দেখুন</h3>
+                <div id="ad-container">
+                    <div class="ad-placeholder">
+                        <h4>বিজ্ঞাপন প্রদর্শিত হচ্ছে</h4>
+                        <p>দয়া করে কিছুক্ষণ অপেক্ষা করুন</p>
+                    </div>
+                </div>
+                <div class="ad-timer">
+                    <div id="timer-progress"></div>
+                    <span id="timer-text">30s</span>
+                </div>
+                <button id="skip-ad" class="skip-btn">স্কিপ</button>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyA9tceikKGuoPzwl9HxM08eEEPBW36ftYE",
+            authDomain: "on-coin-b6d73.firebaseapp.com",
+            projectId: "on-coin-b6d73",
+            storageBucket: "on-coin-b6d73.firebasestorage.app",
+            messagingSenderId: "743260300259",
+            appId: "1:743260300259:web:566245ccc730d6e0d036d6",
+            measurementId: "G-E7177RV7ZJ"
+        };
+
+        // Initialize Firebase (mock for demo)
+        let currentUser = null;
+        let userData = {
+            coins: 0,
+            dailyAdsViewed: 0,
+            totalEarned: 0
+        };
+
+        // Mock Firebase functions for demo
+        const mockFirebase = {
+            auth: {
+                currentUser: null,
+                createUserWithEmailAndPassword: (email, password) => {
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            currentUser = { uid: 'mock-user-' + Date.now(), email };
+                            mockFirebase.auth.currentUser = currentUser;
+                            resolve({ user: currentUser });
+                        }, 1000);
+                    });
+                },
+                signInWithEmailAndPassword: (email, password) => {
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            currentUser = { uid: 'mock-user-' + Date.now(), email };
+                            mockFirebase.auth.currentUser = currentUser;
+                            resolve({ user: currentUser });
+                        }, 1000);
+                    });
+                },
+                signOut: () => {
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            currentUser = null;
+                            mockFirebase.auth.currentUser = null;
+                            resolve();
+                        }, 500);
+                    });
+                },
+                onAuthStateChanged: (callback) => {
+                    // Mock auth state change
+                    setTimeout(() => {
+                        callback(currentUser);
+                    }, 1500);
+                    
+                    // Return unsubscribe function
+                    return () => {};
+                }
+            },
+            firestore: {
+                collection: (name) => ({
+                    doc: (id) => ({
+                        set: (data) => {
+                            console.log('Setting document:', name, id, data);
+                            return Promise.resolve();
+                        },
+                        update: (data) => {
+                            console.log('Updating document:', name, id, data);
+                            // Update userData for demo
+                            if (data.coins && data.coins.increment) {
+                                userData.coins += data.coins.increment;
+                            }
+                            if (data.dailyAdsViewed && data.dailyAdsViewed.increment) {
+                                userData.dailyAdsViewed += data.dailyAdsViewed.increment;
+                            }
+                            if (data.totalEarned && data.totalEarned.increment) {
+                                userData.totalEarned += data.totalEarned.increment;
+                            }
+                            return Promise.resolve();
+                        },
+                        get: () => {
+                            return Promise.resolve({
+                                exists: true,
+                                data: () => userData
+                            });
+                        }
+                    })
+                })
+            }
+        };
+
+        // App State
+        let isLogin = true;
+        let skipCount = 0;
+        const maxSkipCount = 3;
+        const adDuration = 30; // seconds
+        let timerInterval = null;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initSplashScreen();
+            initAuthSystem();
+            initDashboard();
+            initAdsSystem();
+        });
+
+        // Splash Screen
+        function initSplashScreen() {
+            showTypingEffect();
+            
+            // Redirect after delay
+            setTimeout(() => {
+                document.getElementById('splash-screen').classList.add('hidden');
+                document.getElementById('auth-screen').classList.remove('hidden');
+            }, 3000);
+        }
+
+        function showTypingEffect() {
+            const text = "সৎ ভাবে ইনকাম করুন";
+            const typingElement = document.getElementById('typing-text');
+            let index = 0;
+
+            const typeWriter = () => {
+                if (index < text.length) {
+                    typingElement.innerHTML += text.charAt(index);
+                    index++;
+                    setTimeout(typeWriter, 100);
+                }
+            };
+
+            typeWriter();
+        }
+
+        // Authentication System
+        function initAuthSystem() {
+            // Form submissions
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegister);
+            
+            // Toggle between login/register
+            document.getElementById('auth-toggle').addEventListener('click', toggleAuthMode);
+            
+            // Logout
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // Check auth state
+            mockFirebase.auth.onAuthStateChanged((user) => {
+                if (user) {
+                    showDashboard();
+                } else {
+                    showAuthScreen();
+                }
+            });
+        }
+
+        function toggleAuthMode() {
+            isLogin = !isLogin;
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const toggleText = document.getElementById('auth-toggle');
+
+            if (isLogin) {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                toggleText.textContent = 'অ্যাকাউন্ট নেই? রেজিস্ট্রেশন করুন';
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                toggleText.textContent = 'ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন করুন';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                showToast('লগইন হচ্ছে...', 'info');
+                await mockFirebase.auth.signInWithEmailAndPassword(email, password);
+                showToast('সফলভাবে লগইন হয়েছে!', 'success');
+            } catch (error) {
+                showToast('লগইন ব্যর্থ! ডেমোতে যেকোনো ইমেইল/পাসওয়ার্ড কাজ করবে', 'error');
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (password !== confirmPassword) {
+                showToast('পাসওয়ার্ড মিলেনি!', 'error');
+                return;
+            }
+
+            try {
+                showToast('রেজিস্ট্রেশন হচ্ছে...', 'info');
+                await mockFirebase.auth.createUserWithEmailAndPassword(email, password);
+                
+                // Create user document
+                await mockFirebase.firestore.collection('users').doc(currentUser.uid).set({
+                    email: email,
+                    coins: 0,
+                    adsViewed: 0,
+                    dailyAdsViewed: 0,
+                    totalEarned: 0,
+                    createdAt: new Date(),
+                    lastSeen: new Date(),
+                    status: 'active'
+                });
+                
+                showToast('সফলভাবে রেজিস্ট্রেশন হয়েছে!', 'success');
+            } catch (error) {
+                showToast('রেজিস্ট্রেশন ব্যর্থ! ডেমোতে যেকোনো ইমেইল/পাসওয়ার্ড কাজ করবে', 'error');
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await mockFirebase.auth.signOut();
+                showToast('সফলভাবে লগআউট হয়েছে!', 'success');
+            } catch (error) {
+                showToast('লগআউটে সমস্যা!', 'error');
+            }
+        }
+
+        function showAuthScreen() {
+            document.getElementById('splash-screen').classList.add('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('splash-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            
+            // Load user data
+            loadUserData();
+        }
+
+        // Dashboard System
+        function initDashboard() {
+            document.getElementById('watch-ads-btn').addEventListener('click', showAdsModal);
+            document.getElementById('withdraw-btn').addEventListener('click', showWithdrawModal);
+            document.getElementById('history-btn').addEventListener('click', showHistory);
+        }
+
+        async function loadUserData() {
+            if (!currentUser) return;
+            
+            try {
+                const userDoc = await mockFirebase.firestore.collection('users').doc(currentUser.uid).get();
+                if (userDoc.exists) {
+                    const data = userDoc.data();
+                    updateDashboard(data);
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+
+        function updateDashboard(userData) {
+            // Update coins with animation
+            animateCoinsChange(userData.coins);
+            
+            // Update ads counter
+            document.getElementById('ads-viewed').textContent = userData.dailyAdsViewed || 0;
+            
+            // Check if user can watch more ads
+            updateAdsButtonState(userData);
+        }
+
+        function animateCoinsChange(newCoins) {
+            const coinsElement = document.getElementById('coins-balance');
+            const currentCoins = parseInt(coinsElement.textContent) || 0;
+            const difference = newCoins - currentCoins;
+
+            if (difference > 0) {
+                showCoinAnimation(difference);
+            }
+
+            // Animate the number change
+            animateValue(coinsElement, currentCoins, newCoins, 1000);
+        }
+
+        function animateValue(element, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const value = Math.floor(progress * (end - start) + start);
+                element.textContent = value.toLocaleString();
+                
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function showCoinAnimation(amount) {
+            const animationContainer = document.getElementById('coins-animation');
+            const coinElement = document.createElement('div');
+            coinElement.className = 'coin-bubble';
+            coinElement.textContent = `+${amount}`;
+            
+            animationContainer.appendChild(coinElement);
+
+            // Remove after animation
+            setTimeout(() => {
+                coinElement.remove();
+            }, 2000);
+        }
+
+        function updateAdsButtonState(userData) {
+            const adsButton = document.getElementById('watch-ads-btn');
+            const dailyLimit = 20; // Default daily limit
+            
+            if (userData.dailyAdsViewed >= dailyLimit) {
+                adsButton.classList.add('disabled');
+                adsButton.innerHTML = '<h3>বিজ্ঞাপন দেখুন</h3><p>আজকের লিমিট শেষ</p>';
+            } else {
+                adsButton.classList.remove('disabled');
+                adsButton.innerHTML = '<h3>বিজ্ঞাপন দেখুন</h3><p>কয়েন অর্জন করুন</p>';
+            }
+        }
+
+        // Ads System
+        function initAdsSystem() {
+            document.getElementById('skip-ad').addEventListener('click', handleSkipAd);
+            document.querySelector('.close').addEventListener('click', closeAdsModal);
+            
+            // Close modal when clicking outside
+            document.getElementById('ads-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'ads-modal') {
+                    closeAdsModal();
+                }
+            });
+        }
+
+        async function showAdsModal() {
+            if (!currentUser) return;
+
+            // Check daily limit
+            const userDoc = await mockFirebase.firestore.collection('users').doc(currentUser.uid).get();
+            const userData = userDoc.data();
+            
+            if (userData.dailyAdsViewed >= 20) {
+                showToast('আজকের বিজ্ঞাপন লিমিট শেষ!', 'warning');
+                return;
+            }
+
+            document.getElementById('ads-modal').classList.remove('hidden');
+            startAdTimer();
+        }
+
+        function startAdTimer() {
+            let timeLeft = adDuration;
+            const timerText = document.getElementById('timer-text');
+            const timerProgress = document.getElementById('timer-progress');
+
+            // Reset skip count
+            skipCount = 0;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerText.textContent = `${timeLeft}s`;
+                timerProgress.style.width = `${((adDuration - timeLeft) / adDuration) * 100}%`;
+
+                if (timeLeft <= 0) {
+                    handleAdCompletion();
+                }
+            }, 1000);
+        }
+
+        function handleSkipAd() {
+            skipCount++;
+            
+            if (skipCount >= maxSkipCount) {
+                showToast('বহুবার স্কিপ করার কারণে বিজ্ঞাপন বন্ধ করা হয়েছে!', 'warning');
+                closeAdsModal();
+                return;
+            }
+
+            showToast(`সতর্কতা: ${maxSkipCount - skipCount} বার স্কিপ করতে পারবেন`, 'warning');
+        }
+
+        async function handleAdCompletion() {
+            if (!currentUser) return;
+
+            clearInterval(timerInterval);
+
+            try {
+                // Award coins (5 coins per ad)
+                const reward = 5;
+                
+                await mockFirebase.firestore.collection('users').doc(currentUser.uid).update({
+                    coins: { increment: reward },
+                    adsViewed: { increment: 1 },
+                    dailyAdsViewed: { increment: 1 },
+                    totalEarned: { increment: reward }
+                });
+
+                showToast(`🎉 ${reward} কয়েন পেয়েছেন!`, 'success');
+                closeAdsModal();
+                
+                // Reload user data to update dashboard
+                loadUserData();
+
+            } catch (error) {
+                console.error('Error awarding coins:', error);
+                showToast('কয়েন যোগ করতে সমস্যা!', 'error');
+            }
+        }
+
+        function closeAdsModal() {
+            clearInterval(timerInterval);
+            document.getElementById('ads-modal').classList.add('hidden');
+            skipCount = 0;
+            
+            // Reset timer
+            document.getElementById('timer-progress').style.width = '0%';
+            document.getElementById('timer-text').textContent = `${adDuration}s`;
+        }
+
+        // Withdraw System
+        function showWithdrawModal() {
+            if (!currentUser) return;
+
+            // Check if user has enough coins
+            if (userData.coins < 100) {
+                showToast('ন্যূনতম উত্তোলন ১০০ কয়েন', 'warning');
+                return;
+            }
+
+            createWithdrawModal(userData.coins);
+        }
+
+        function createWithdrawModal(userCoins) {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'withdraw-modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <span class="close" id="close-withdraw">&times;</span>
+                    <h3>কয়েন উত্তোলন</h3>
+                    
+                    <div class="withdraw-info">
+                        <p>আপনার কয়েন: <strong>${userCoins}</strong></p>
+                        <p>ন্যূনতম উত্তোলন: <strong>১০০ কয়েন</strong></p>
+                    </div>
+
+                    <form id="withdraw-form">
+                        <div class="form-group">
+                            <label>পদ্ধতি নির্বাচন করুন:</label>
+                            <select id="withdraw-method" required>
+                                <option value="">নির্বাচন করুন</option>
+                                <option value="bkash">bKash</option>
+                                <option value="nagad">Nagad</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label id="phone-label">মোবাইল নাম্বার</label>
+                            <input type="tel" id="phone-number" placeholder="01XXXXXXXXX" required pattern="[0-9]{11}">
+                        </div>
+
+                        <div class="form-group">
+                            <label>কয়েন সংখ্যা</label>
+                            <input type="number" id="withdraw-amount" 
+                                   min="100" 
+                                   max="${userCoins}" 
+                                   value="100" 
+                                   required>
+                            <small>কয়েন থেকে টাকা: 1 কয়েন = 0.10 টাকা</small>
+                        </div>
+
+                        <div class="amount-preview">
+                            <h4>প্রাপ্ত অর্থ: <span id="amount-preview">${calculateAmount(100)}</span> টাকা</h4>
+                        </div>
+
+                        <button type="submit" class="submit-btn">উত্তোলন রিকোয়েস্ট করুন</button>
+                    </form>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            setupWithdrawModalEvents(modal, userCoins);
+            modal.classList.remove('hidden');
+        }
+
+        function setupWithdrawModalEvents(modal, userCoins) {
+            const closeBtn = modal.querySelector('#close-withdraw');
+            const form = modal.querySelector('#withdraw-form');
+            const amountInput = modal.querySelector('#withdraw-amount');
+            const methodSelect = modal.querySelector('#withdraw-method');
+            const phoneLabel = modal.querySelector('#phone-label');
+
+            // Close modal
+            closeBtn.addEventListener('click', () => closeWithdrawModal());
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeWithdrawModal();
+            });
+
+            // Update amount preview
+            amountInput.addEventListener('input', (e) => {
+                const amount = parseInt(e.target.value) || 0;
+                document.getElementById('amount-preview').textContent = calculateAmount(amount);
+            });
+
+            // Update phone label based on method
+            methodSelect.addEventListener('change', (e) => {
+                const method = e.target.value;
+                phoneLabel.textContent = method === 'bkash' ? 'bKash নাম্বার' : 'Nagad নাম্বার';
+            });
+
+            // Form submission
+            form.addEventListener('submit', (e) => handleWithdrawRequest(e, userCoins));
+        }
+
+        function calculateAmount(coins) {
+            const rate = 0.10; // 1 coin = 0.10 BDT
+            return (coins * rate).toFixed(2);
+        }
+
+        async function handleWithdrawRequest(e, userCoins) {
+            e.preventDefault();
+            
+            if (!currentUser) return;
+
+            const method = document.getElementById('withdraw-method').value;
+            const phone = document.getElementById('phone-number').value;
+            const amount = parseInt(document.getElementById('withdraw-amount').value);
+
+            // Validation
+            if (amount < 100) {
+                showToast('ন্যূনতম ১০০ কয়েন উত্তোলন করতে হবে', 'error');
+                return;
+            }
+
+            if (amount > userCoins) {
+                showToast('পর্যাপ্ত কয়েন নেই', 'error');
+                return;
+            }
+
+            if (!method) {
+                showToast('পদ্ধতি নির্বাচন করুন', 'error');
+                return;
+            }
+
+            if (!phone.match(/^01[0-9]{9}$/)) {
+                showToast('সঠিক মোবাইল নাম্বার দিন', 'error');
+                return;
+            }
+
+            try {
+                // In a real app, this would create a withdraw request in the database
+                showToast('উত্তোলন রিকোয়েস্ট সফলভাবে জমা হয়েছে! এডমিন অনুমোদনের জন্য অপেক্ষা করুন।', 'success');
+                closeWithdrawModal();
+
+            } catch (error) {
+                console.error('Withdraw error:', error);
+                showToast('রিকোয়েস্ট জমা করতে সমস্যা!', 'error');
+            }
+        }
+
+        function closeWithdrawModal() {
+            const modal = document.getElementById('withdraw-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // History (placeholder)
+        function showHistory() {
+            showToast('ইতিহাস শীঘ্রই আসছে!', 'info');
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            
+            const container = document.getElementById('toast-container');
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
